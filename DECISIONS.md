@@ -8,3 +8,7 @@
 * **Class imbalance:** Purchases account for 1,908 sessions (15.47%) vs. 10,422 non-purchases (84.53%), confirming we must evaluate models using F1, precision, and recall rather than accuracy alone.
 * **Strongest positive signal:** Purchasing sessions have a substantially higher mean `PageValues` (27.26 vs. 1.98) and longer product-related activity.
 * **Exit & bounce behavior:** Purchasing sessions show markedly lower mean `BounceRates` (0.0051 vs. 0.0253) and `ExitRates` (0.0196 vs. 0.0474).
+## Branch: `feature-preprocessing`
+* **Leakage-free split:** Split data 80/20 with stratification (`random_state=42`) before fitting any transformations.
+* **Encoding:** Kept 10 numeric features and applied dense one-hot encoding (`handle_unknown="ignore"`) to the 7 categorical features, fitted on training data only.
+* **Resulting dataset:** Produced 75 features across `X_train.csv` and `X_test.csv`, preserving purchase rates of 15.47% (train) and 15.49% (test).
