@@ -28,6 +28,25 @@ SESSION_DEFAULTS: dict[str, float | int] = {
     "ProductRelated": 12,
     "PageValues": 10.0,
 }
+SESSION_CONTROL_KEYS = (
+    "PageValues",
+    "ProductRelated",
+    "ProductRelated_Duration_min",
+    "ExitRates_pct",
+    "VisitorType",
+    "Month",
+    "Administrative",
+    "Administrative_Duration_min",
+    "Informational",
+    "Informational_Duration_min",
+    "BounceRates",
+    "SpecialDay",
+    "Weekend",
+    "OperatingSystems",
+    "Browser",
+    "Region",
+    "TrafficType",
+)
 VISITOR_TYPE_OPTIONS = ("Returning_Visitor", "New_Visitor", "Other")
 MONTH_OPTIONS = (
     "May",
@@ -53,17 +72,39 @@ CUSTOMER_PRESETS: tuple[
             "ExitRates_pct": 8.0,
             "VisitorType": "New_Visitor",
             "Month": "May",
+            "Administrative": 0,
+            "Administrative_Duration_min": 0.0,
+            "Informational": 0,
+            "Informational_Duration_min": 0.0,
+            "BounceRates": 0.01,
+            "SpecialDay": 0.0,
+            "Weekend": False,
+            "OperatingSystems": 1,
+            "Browser": 1,
+            "Region": 1,
+            "TrafficType": 2,
         },
     ),
     (
         "2. Undecided Browser (Coupon Target)",
         {
-            "PageValues": 8.0,
-            "ProductRelated": 18,
-            "ProductRelated_Duration_min": 8.5,
-            "ExitRates_pct": 2.2,
+            "PageValues": 1.0,
+            "ProductRelated": 5,
+            "ProductRelated_Duration_min": 2.0,
+            "ExitRates_pct": 1.0,
             "VisitorType": "New_Visitor",
             "Month": "Oct",
+            "Administrative": 0,
+            "Administrative_Duration_min": 0.0,
+            "Informational": 0,
+            "Informational_Duration_min": 0.0,
+            "BounceRates": 0.01,
+            "SpecialDay": 0.0,
+            "Weekend": False,
+            "OperatingSystems": 1,
+            "Browser": 1,
+            "Region": 1,
+            "TrafficType": 2,
         },
     ),
     (
@@ -75,6 +116,17 @@ CUSTOMER_PRESETS: tuple[
             "ExitRates_pct": 1.0,
             "VisitorType": "Returning_Visitor",
             "Month": "Nov",
+            "Administrative": 0,
+            "Administrative_Duration_min": 0.0,
+            "Informational": 0,
+            "Informational_Duration_min": 0.0,
+            "BounceRates": 0.01,
+            "SpecialDay": 0.0,
+            "Weekend": False,
+            "OperatingSystems": 1,
+            "Browser": 1,
+            "Region": 1,
+            "TrafficType": 2,
         },
     ),
 )
@@ -112,6 +164,37 @@ def predict_purchase_probability(
 
     encoded_session = encode_session(session, feature_columns)
     return float(model.predict_proba(encoded_session)[0, 1])
+
+
+def session_features_from_controls(
+    controls: Mapping[str, object],
+) -> dict[str, object]:
+    """Convert dashboard control values into the model's raw feature schema."""
+    return {
+        "PageValues": controls["PageValues"],
+        "ProductRelated": controls["ProductRelated"],
+        "ProductRelated_Duration": (
+            controls["ProductRelated_Duration_min"] * 60.0
+        ),
+        "ExitRates": controls["ExitRates_pct"] / 100.0,
+        "VisitorType": controls["VisitorType"],
+        "Month": controls["Month"],
+        "Administrative": controls["Administrative"],
+        "Administrative_Duration": (
+            controls["Administrative_Duration_min"] * 60.0
+        ),
+        "Informational": controls["Informational"],
+        "Informational_Duration": (
+            controls["Informational_Duration_min"] * 60.0
+        ),
+        "BounceRates": controls["BounceRates"],
+        "SpecialDay": controls["SpecialDay"],
+        "Weekend": controls["Weekend"],
+        "OperatingSystems": controls["OperatingSystems"],
+        "Browser": controls["Browser"],
+        "Region": controls["Region"],
+        "TrafficType": controls["TrafficType"],
+    }
 
 
 @st.cache_resource
@@ -272,32 +355,7 @@ def session_controls(data: pd.DataFrame) -> dict[str, object]:
             options = sorted(data[column].dropna().unique().tolist(), key=str)
             st.selectbox(label, options, key=column)
 
-    session = {
-        "PageValues": st.session_state["PageValues"],
-        "ProductRelated": st.session_state["ProductRelated"],
-        "ProductRelated_Duration": (
-            st.session_state["ProductRelated_Duration_min"] * 60.0
-        ),
-        "ExitRates": st.session_state["ExitRates_pct"] / 100.0,
-        "VisitorType": st.session_state["VisitorType"],
-        "Month": st.session_state["Month"],
-        "Administrative": st.session_state["Administrative"],
-        "Administrative_Duration": (
-            st.session_state["Administrative_Duration_min"] * 60.0
-        ),
-        "Informational": st.session_state["Informational"],
-        "Informational_Duration": (
-            st.session_state["Informational_Duration_min"] * 60.0
-        ),
-        "BounceRates": st.session_state["BounceRates"],
-        "SpecialDay": st.session_state["SpecialDay"],
-        "Weekend": st.session_state["Weekend"],
-        "OperatingSystems": st.session_state["OperatingSystems"],
-        "Browser": st.session_state["Browser"],
-        "Region": st.session_state["Region"],
-        "TrafficType": st.session_state["TrafficType"],
-    }
-    return session
+    return session_features_from_controls(st.session_state)
 
 
 def recommendation_for_probability(
