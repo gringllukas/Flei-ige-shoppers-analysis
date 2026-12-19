@@ -24,3 +24,4 @@ Moved simulator inputs into Tab 1 and added three one-click customer presets; te
 Kept model inputs in their original units while presenting duration in minutes and exit rate in percent; the live decision panel shows probability, recommendation, and data-relative signals.
 Added visitor- and intent-aware marketing playbooks; ROI estimates assume monthly sessions resemble the simulated session and exclude offer costs and conversion uplift.
 Added weekend-filtered cohort analysis with a 15.5% conversion benchmark and CSV export, plus model metrics and governance status. Existing worktree changes outside app.py were left untouched.
+Decision summary: Preset 2 uses a low-page-value, lightly engaged new-visitor session that lands at 0.425, within the intended coupon band. Every preset resets advanced controls to the same explicit baseline so leftover slider values cannot alter its prediction.

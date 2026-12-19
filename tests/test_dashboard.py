@@ -6,12 +6,16 @@ import numpy as np
 import pandas as pd
 
 from app import (
+    CUSTOMER_PRESETS,
     FEATURE_IMPORTANCE_PATH,
     METRICS_PATH,
     MODEL_PATH,
     RAW_DATA_PATH,
+    SESSION_CONTROL_KEYS,
     encode_session,
     predict_purchase_probability,
+    recommendation_for_probability,
+    session_features_from_controls,
 )
 
 
@@ -44,6 +48,58 @@ def test_session_prediction_uses_saved_model_feature_schema():
     assert list(features.columns) == list(model.feature_names_in_)
     assert np.isfinite(probability)
     assert 0 <= probability <= 1
+
+
+def test_customer_presets_land_in_their_target_playbook_bands():
+    model = joblib.load(MODEL_PATH)
+
+    for index, (_, preset) in enumerate(CUSTOMER_PRESETS):
+        assert set(preset) == set(SESSION_CONTROL_KEYS)
+        session = session_features_from_controls(preset)
+        assert {
+            key: session[key]
+            for key in (
+                "Administrative",
+                "Administrative_Duration",
+                "Informational",
+                "Informational_Duration",
+                "BounceRates",
+                "SpecialDay",
+                "Weekend",
+                "OperatingSystems",
+                "Browser",
+                "Region",
+                "TrafficType",
+            )
+        } == {
+            "Administrative": 0,
+            "Administrative_Duration": 0.0,
+            "Informational": 0,
+            "Informational_Duration": 0.0,
+            "BounceRates": 0.01,
+            "SpecialDay": 0.0,
+            "Weekend": False,
+            "OperatingSystems": 1,
+            "Browser": 1,
+            "Region": 1,
+            "TrafficType": 2,
+        }
+        probability = predict_purchase_probability(session, model)
+        recommendation = recommendation_for_probability(
+            probability,
+            str(session["VisitorType"]),
+        )
+
+        if index == 0:
+            assert probability < 0.25
+            assert recommendation.startswith("No discount coupon")
+        elif index == 1:
+            assert session["VisitorType"] == "New_Visitor"
+            assert 0.25 <= probability < 0.60
+            assert recommendation.startswith("First-purchase barrier")
+        else:
+            assert probability >= 0.60
+            assert recommendation.startswith("Protect margin")
 
 
 def test_dashboard_artifacts_load_without_errors():
